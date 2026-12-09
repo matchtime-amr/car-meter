@@ -1,4 +1,4 @@
-var C='fuel-meter-v3';
+var C='fuel-meter-v4';
 var ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
@@ -11,6 +11,14 @@ self.addEventListener('activate',function(e){
 });
 self.addEventListener('fetch',function(e){
   if(e.request.method!=='GET')return;
+  if(e.request.mode==='navigate'){
+    e.respondWith(fetch(e.request).then(function(res){
+      var cp=res.clone();
+      caches.open(C).then(function(c){c.put('./index.html',cp);});
+      return res;
+    }).catch(function(){return caches.match('./index.html');}));
+    return;
+  }
   e.respondWith(caches.match(e.request).then(function(r){
     return r||fetch(e.request).then(function(res){
       var cp=res.clone();
