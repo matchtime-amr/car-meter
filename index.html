@@ -32,6 +32,10 @@ h1 .ico{width:24px;height:24px}
 .bar{height:14px;border-radius:99px;background:#e8edf4;overflow:hidden;margin:18px 0 4px}
 .bar i{display:block;height:100%;width:0;border-radius:99px;background:var(--fuel);transition:width .35s ease}
 .card.over .bar i{background:var(--bad)}
+.warn{background:#fff1f4;border:1px solid #fecdd3;color:#b91c1c;border-radius:16px;padding:11px 14px;font-weight:800;font-size:15px;text-align:center;margin-top:12px}
+.warn[hidden]{display:none}
+.card.low{border-color:#fecdd3;background:#fff7f8}
+.card.low .big{color:#e11d48}
 .facts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .fact{background:#fff;border:1px solid var(--line);border-radius:18px;padding:12px 10px;text-align:center}
 .fact .k{font-size:12.5px;color:var(--muted);font-weight:700}
@@ -64,6 +68,11 @@ h1 .ico{width:24px;height:24px}
 .sheet .acts .ok{background:var(--ink);color:#fff}
 .sheet .acts .cancel{background:#eef2f7;color:var(--muted)}
 .sheet .acts .skip{background:#eef2f7;color:var(--muted)}
+.monthbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0 2px}
+.monthbar button{height:40px;border-radius:12px;border:1px solid var(--line);background:#f8fafc;font:inherit;font-size:13px;font-weight:800;color:var(--ink);padding:0 12px;cursor:pointer}
+.monthbar button:disabled{opacity:.35}
+.monthbar span{font-size:15px;font-weight:800}
+.km{font-size:12px;font-weight:800;color:#a16207;background:#fff7e6;border-radius:99px;padding:2px 8px;margin-inline-start:6px;white-space:nowrap}
 .list{max-height:54vh;overflow:auto;margin:6px -4px 0}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 6px;border-bottom:1px solid var(--line)}
 .row .r1{font-size:15px;font-weight:800}
@@ -97,6 +106,8 @@ h1 .ico{width:24px;height:24px}
   <div class="unit" id="leftUnit">كم فاضل للتفويلة</div>
   <div class="bar"><i id="bar"></i></div>
 </section>
+
+<div class="warn" id="warn" hidden><b id="warnTxt"></b></div>
 
 <div class="facts">
   <div class="fact"><div class="k">قراية العداد</div><div class="v" id="odoNow">—</div></div>
@@ -136,6 +147,11 @@ h1 .ico{width:24px;height:24px}
 <div class="sheet" id="logSheet" hidden>
   <div class="inner">
     <div class="t">السجل</div>
+    <div class="monthbar">
+      <button id="mOlder">شهر أقدم</button>
+      <span id="mLabel">—</span>
+      <button id="mNewer">شهر أحدث</button>
+    </div>
     <div class="list" id="logList"></div>
     <div class="acts"><button class="cancel" id="logClose">قفل</button><button class="ok" id="logClose2">تم</button></div>
   </div>
@@ -145,7 +161,7 @@ h1 .ico{width:24px;height:24px}
   <div class="inner">
     <div class="t">الإعدادات</div>
     <div class="field"><label>التفويلة كل كام كم</label><input id="setStep" type="number" inputmode="numeric" min="20" step="10"></div>
-    <div class="field"><label>إصدار التطبيق</label><span style="font-weight:800;color:#64748b">4</span></div>
+    <div class="field"><label>إصدار التطبيق</label><span style="font-weight:800;color:#64748b">6</span></div>
     <button class="danger" id="btnReset">مسح كل البيانات والبدء من جديد</button>
     <div class="acts"><button class="cancel" id="setClose">قفل</button><button class="ok" id="setSave">حفظ</button></div>
   </div>
@@ -195,6 +211,12 @@ h1 .ico{width:24px;height:24px}
     $('leftNum').textContent=fmt(over?-left:left);
     $('leftUnit').textContent=over?'كم عدّيت الميعاد':(left===0?'فوّلت خلاص؟':'كم فاضل للتفويلة');
     $('bar').style.width=(clamp01(done/S.step)*100).toFixed(1)+'%';
+    var warn=$('warn');
+    if(left<=10){
+      warn.hidden=false;
+      $('warnTxt').textContent=over?('عدّيت الميعاد بـ '+fmt(-left)+' كم — فوّل حالًا'):(left===0?'وصلت للتفويلة — فوّل حالًا':'فاضل '+fmt(left)+' كم — فوّل');
+    } else { warn.hidden=true; }
+    $('card').classList.toggle('low',left<=10&&!over);
     $('odoNow').textContent=fmt(S.lastOdo);
     $('odoNext').textContent=fmt(S.lastFill+S.step);
   }
@@ -232,10 +254,34 @@ h1 .ico{width:24px;height:24px}
     if(fn)fn(v);
   });
 
-  function addLog(t,odo){S.log.unshift({t:t,odo:odo,ts:Date.now()});if(S.log.length>40)S.log.length=40;}
-  function dateStr(ts){
-    try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{day:'numeric',month:'long'}).format(new Date(ts));}
+  function notify(title,body){
+    if(!('Notification' in window)||Notification.permission!=='granted')return;
+    try{
+      if(navigator.serviceWorker&&navigator.serviceWorker.ready){
+        navigator.serviceWorker.ready.then(function(reg){reg.showNotification(title,{body:body,icon:'icon.svg',badge:'icon.svg',lang:'ar',dir:'rtl'});}).catch(function(){});
+      } else { new Notification(title,{body:body}); }
+    }catch(e){}
+  }
+  function askNotifyOnce(){
+    try{
+      if(S.askedNotif)return;
+      if(!('Notification' in window))return;
+      if(Notification.permission!=='default')return;
+      S.askedNotif=true;save();Notification.requestPermission();
+    }catch(e){}
+  }
+  function addLog(t,odo){S.log.unshift({t:t,odo:odo,ts:Date.now()});}
+  function monthLabel(ts){
+    try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{month:'long',year:'numeric'}).format(new Date(ts));}
+    catch(e){return String(new Date(ts).getMonth()+1)+'/'+new Date(ts).getFullYear();}
+  }
+  function fullDate(ts){
+    try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date(ts));}
     catch(e){return new Date(ts).toLocaleDateString();}
+  }
+  function clock(ts){
+    try{return new Intl.DateTimeFormat('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'}).format(new Date(ts));}
+    catch(e){return '';}
   }
 
   // أول مرة
@@ -258,7 +304,10 @@ h1 .ico{width:24px;height:24px}
     openPad({title:'قراية العداد',sub:'آخر قراية مسجلة: '+fmt(S.lastOdo)+' كم — اكتب الرقم الجديد',value:'',okLabel:'سجّل',
       onOk:function(v){
         if(v<S.lastOdo && !confirm('الرقم أقل من آخر قراية ('+fmt(S.lastOdo)+'). نكمل؟'))return;
-        S.lastOdo=v;addLog('odo',v);save();render();toast('اتسجلت: '+fmt(v)+' كم');
+        S.lastOdo=v;addLog('odo',v);save();render();
+        var leftNow=S.step-(S.lastOdo-S.lastFill);
+        if(leftNow<=10){toast(leftNow<0?'عدّيت الميعاد — فوّل حالًا':'فاضل '+fmt(leftNow)+' كم — فوّل');notify('وقت التفويلة','فاضل '+fmt(Math.max(0,leftNow))+' كم على التفويلة الجاية');}
+        else toast('اتسجلت: '+fmt(v)+' كم');
       }});
   });
   $('btnFill').addEventListener('click',function(){
@@ -267,22 +316,46 @@ h1 .ico{width:24px;height:24px}
         if(v<S.lastOdo && !confirm('الرقم أقل من آخر قراية ('+fmt(S.lastOdo)+'). نكمل؟'))return;
         S.lastOdo=v;S.lastFill=v;addLog('fuel',v);save();render();
         toast('تمام، فوّلت. التفويلة الجاية عند '+fmt(v+S.step)+' كم');
+        askNotifyOnce();
       }});
   });
 
   // السجل
+  var logKeys=[],logIdx=0;
   function renderLog(){
     var box=$('logList');box.innerHTML='';
-    if(!S.log.length){box.innerHTML='<div class="row"><span class="r2">لسه مفيش حاجة مسجلة</span></div>';return;}
-    S.log.forEach(function(it){
+    if(!S.log.length){box.innerHTML='<div class="row"><span class="r2">لسه مفيش حاجة مسجلة</span></div>';$('mLabel').textContent='—';$('mOlder').disabled=true;$('mNewer').disabled=true;return;}
+    // كيلومترات بين كل تفويلة واللي قبلها
+    var asc=S.log.slice().sort(function(a,b){return a.ts-b.ts;});
+    var prev=null,kmMap={};
+    asc.forEach(function(it){ if(it.t==='fuel'){ if(prev!=null) kmMap[it.ts]=it.odo-prev; prev=it.odo; } });
+    // الشهور المتاحة (الأحدث الأول)
+    logKeys=[];
+    S.log.forEach(function(it){var k=monthLabel(it.ts);if(logKeys.indexOf(k)<0)logKeys.push(k);});
+    if(logIdx>logKeys.length-1)logIdx=0;
+    var k=logKeys[logIdx];
+    $('mLabel').textContent=k;
+    $('mOlder').disabled=logIdx>=logKeys.length-1;
+    $('mNewer').disabled=logIdx<=0;
+    var rows=S.log.filter(function(it){return monthLabel(it.ts)===k;});
+    var fuelCount=0,totalKm=0;
+    rows.forEach(function(it){
       var isFuel=it.t==='fuel';
+      if(isFuel){fuelCount++; if(kmMap[it.ts]!=null) totalKm+=kmMap[it.ts];}
       var row=document.createElement('div');row.className='row';
-      row.innerHTML='<div><div class="r1">'+fmt(it.odo)+' كم</div><div class="r2">'+dateStr(it.ts)+'</div></div>'+
+      var km=(isFuel&&kmMap[it.ts]!=null)?'<span class="km">+'+fmt(kmMap[it.ts])+' كم</span>':'';
+      row.innerHTML='<div><div class="r1">'+fmt(it.odo)+' كم'+km+'</div>'+
+                    '<div class="r2">'+fullDate(it.ts)+' · '+clock(it.ts)+'</div></div>'+
                     '<span class="tag'+(isFuel?'':' odo')+'">'+(isFuel?'تفويلة':'قراية')+'</span>';
       box.appendChild(row);
     });
+    var sum=document.createElement('div');sum.className='row';
+    sum.innerHTML='<div><div class="r2">'+fuelCount+' تفويلة في الشهر · '+fmt(totalKm)+' كم بين التفويلة والتانية</div></div>';
+    box.appendChild(sum);
   }
-  $('btnLog').addEventListener('click',function(){renderLog();$('logSheet').hidden=false;});
+  $('btnLog').addEventListener('click',function(){logIdx=0;renderLog();$('logSheet').hidden=false;});
+  $('mOlder').addEventListener('click',function(){if(logIdx<logKeys.length-1){logIdx++;renderLog();}});
+  $('mNewer').addEventListener('click',function(){if(logIdx>0){logIdx--;renderLog();}});
   $('logClose').addEventListener('click',function(){$('logSheet').hidden=true;});
   $('logClose2').addEventListener('click',function(){$('logSheet').hidden=true;});
 
