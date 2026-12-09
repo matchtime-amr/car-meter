@@ -145,7 +145,7 @@ h1 .ico{width:24px;height:24px}
   <div class="inner">
     <div class="t">الإعدادات</div>
     <div class="field"><label>التفويلة كل كام كم</label><input id="setStep" type="number" inputmode="numeric" min="20" step="10"></div>
-    <div class="field"><label>إصدار التطبيق</label><span style="font-weight:800;color:#64748b">2</span></div>
+    <div class="field"><label>إصدار التطبيق</label><span style="font-weight:800;color:#64748b">3</span></div>
     <button class="danger" id="btnReset">مسح كل البيانات والبدء من جديد</button>
     <div class="acts"><button class="cancel" id="setClose">قفل</button><button class="ok" id="setSave">حفظ</button></div>
   </div>
@@ -165,7 +165,7 @@ h1 .ico{width:24px;height:24px}
   var KEY='fuel-meter-state-v1';
   var D={lastFill:null,lastOdo:null,step:200,log:[]};
   var S=load();
-  var pad={val:'',ok:null};
+  var pad={val:'',ok:null,cancel:null};
 
   function $(id){return document.getElementById(id);}
   function clone(o){return JSON.parse(JSON.stringify(o));}
@@ -206,7 +206,7 @@ h1 .ico{width:24px;height:24px}
   }
 
   function openPad(o){
-    pad={val:(o.value==null?'':String(o.value)),ok:o.onOk};
+    pad={val:(o.value==null?'':String(o.value)),ok:o.onOk,cancel:o.onCancel||null};
     $('padTitle').textContent=o.title;
     $('padSub').textContent=o.sub||'';
     $('padOk').textContent=o.okLabel||'تم';
@@ -214,7 +214,7 @@ h1 .ico{width:24px;height:24px}
     $('padCancel').textContent=o.cancelLabel||'إلغاء';
     $('sheet').hidden=false;
   }
-  function closePad(){$('sheet').hidden=true;pad.ok=null;}
+  function closePad(){$('sheet').hidden=true;pad.ok=null;pad.cancel=null;}
   $('padKeys').addEventListener('click',function(e){
     var b=e.target.closest('button');if(!b)return;
     var k=b.getAttribute('data-k');
@@ -224,7 +224,7 @@ h1 .ico{width:24px;height:24px}
     if(pad.val.length>7) pad.val=pad.val.slice(0,7);
     $('padNum').textContent=pad.val?fmt(pad.val):'0';
   });
-  $('padCancel').addEventListener('click',closePad);
+  $('padCancel').addEventListener('click',function(){var fn=pad.cancel;closePad();if(fn)fn();});
   $('padOk').addEventListener('click',function(){
     var v=parseInt(pad.val||'0',10);
     if(!isFinite(v)||v<0){toast('اكتب رقم صحيح');return;}
@@ -239,15 +239,17 @@ h1 .ico{width:24px;height:24px}
   }
 
   // أول مرة
+  function finishSetup(total,last){
+    S.lastOdo=total;
+    S.lastFill=(last>0&&last<=total)?last:total;
+    addLog('odo',total);save();render();
+    toast('تمام. فاضل '+fmt(S.step-(total-S.lastFill))+' كم للتفويلة');
+  }
   $('btnStart').addEventListener('click',function(){
     openPad({title:'قراية العداد دلوقتي',sub:'الرقم الكبير اللي في التابلوه',value:'',okLabel:'التالي',onOk:function(total){
       openPad({title:'آخر تفويلة كانت عند كام؟',sub:'لو مش فاكر دوس «تخطي» وهنعتبر إنك فوّلت دلوقتي',value:'',okLabel:'يلا نبدأ',cancelLabel:'تخطي',
-        onOk:function(last){
-          S.lastOdo=total;
-          S.lastFill=(last>0&&last<=total)?last:total;
-          addLog('odo',total);save();render();
-          toast('تمام. فاضل '+fmt(S.step-(total-S.lastFill))+' كم للتفويلة');
-        }});
+        onOk:function(last){finishSetup(total,last);},
+        onCancel:function(){finishSetup(total,0);}});
     }});
   });
 
