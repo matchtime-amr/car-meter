@@ -1,4 +1,4 @@
-var C='fuel-meter-v5';
+var C='fuel-meter-v6';
 var ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
