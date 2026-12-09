@@ -145,7 +145,7 @@ h1 .ico{width:24px;height:24px}
   <div class="inner">
     <div class="t">الإعدادات</div>
     <div class="field"><label>التفويلة كل كام كم</label><input id="setStep" type="number" inputmode="numeric" min="20" step="10"></div>
-    <div class="field"><label>إصدار التطبيق</label><span style="font-weight:800;color:#64748b">3</span></div>
+    <div class="field"><label>إصدار التطبيق</label><span style="font-weight:800;color:#64748b">4</span></div>
     <button class="danger" id="btnReset">مسح كل البيانات والبدء من جديد</button>
     <div class="acts"><button class="cancel" id="setClose">قفل</button><button class="ok" id="setSave">حفظ</button></div>
   </div>
@@ -255,12 +255,16 @@ h1 .ico{width:24px;height:24px}
 
   // الأزرار
   $('btnRec').addEventListener('click',function(){
-    openPad({title:'قراية العداد',sub:'اكتب الرقم اللي على عداد العربية',value:S.lastOdo,okLabel:'سجّل',
-      onOk:function(v){S.lastOdo=v;addLog('odo',v);save();render();toast('اتسجلت: '+fmt(v)+' كم');}});
+    openPad({title:'قراية العداد',sub:'آخر قراية مسجلة: '+fmt(S.lastOdo)+' كم — اكتب الرقم الجديد',value:'',okLabel:'سجّل',
+      onOk:function(v){
+        if(v<S.lastOdo && !confirm('الرقم أقل من آخر قراية ('+fmt(S.lastOdo)+'). نكمل؟'))return;
+        S.lastOdo=v;addLog('odo',v);save();render();toast('اتسجلت: '+fmt(v)+' كم');
+      }});
   });
   $('btnFill').addEventListener('click',function(){
-    openPad({title:'قراية العداد وقت التفويلة',sub:'أكّد الرقم عشان العد يبدأ صح',value:S.lastOdo,okLabel:'سجّلت تفويلة',
+    openPad({title:'قراية العداد وقت التفويلة',sub:'آخر قراية مسجلة: '+fmt(S.lastOdo)+' كم — اكتب الرقم اللي على العداد دلوقتي',value:'',okLabel:'سجّلت تفويلة',
       onOk:function(v){
+        if(v<S.lastOdo && !confirm('الرقم أقل من آخر قراية ('+fmt(S.lastOdo)+'). نكمل؟'))return;
         S.lastOdo=v;S.lastFill=v;addLog('fuel',v);save();render();
         toast('تمام، فوّلت. التفويلة الجاية عند '+fmt(v+S.step)+' كم');
       }});
