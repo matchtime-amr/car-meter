@@ -1,5 +1,5 @@
-var C='fuel-meter-v2';
-var ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png'];
+var C='fuel-meter-v3';
+var ASSETS=['./','./index.html','./manifest.webmanifest','./icon.svg'];
 self.addEventListener('install',function(e){
   self.skipWaiting();
   e.waitUntil(caches.open(C).then(function(c){return c.addAll(ASSETS);}));
