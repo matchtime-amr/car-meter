@@ -39,7 +39,7 @@ h1{font-size:21px;margin:2px 2px 4px;font-weight:800}
 .foot{margin-top:16px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
 .foot .t{font-size:15px;font-weight:800;margin-bottom:6px}
 .foot .ex{font-size:14px;color:#475569;font-weight:600;line-height:1.7}
-.foot .ex b{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;color:#0f1b2d}
+.foot .ex b{direction:ltr;unicode-bidi:isolate;display:inline-block;font-family:ui-monospace,Menlo,Consolas,monospace;color:#0f1b2d}
 .toast{
   position:fixed;inset-inline:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;
   background:#0f1b2d;color:#fff;border-radius:16px;padding:13px 16px;font-size:15px;font-weight:800;
@@ -112,7 +112,7 @@ function fallbackCopy(txt){
 }
 function copy(txt,btn){
   var done=function(ok){
-    if(ok){ if(btn){btn.classList.add('done');setTimeout(function(){btn.classList.remove('done');},1600);} toast('اتنسخ ✓ '+txt); }
+    if(ok){ if(btn){btn.classList.add('done');setTimeout(function(){btn.classList.remove('done');},1600);} toast('اتنسخ ✓ \u2066'+txt+'\u2069'); }
     else { toast('مقدرتش أنسخ — دوس مطوّل على الأمر وانسخه'); }
   };
   if(navigator.clipboard && navigator.clipboard.writeText){
