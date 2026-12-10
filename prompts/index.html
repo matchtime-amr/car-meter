@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1b2d">
+<title>أوامر ChatGPT</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أوامر ChatGPT">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  font-family:'Noto Sans Arabic','Segoe UI',Tahoma,system-ui,sans-serif;
+  background:#eef2f7;color:#0f1b2d;
+  padding:calc(14px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom));
+  min-height:100vh;-webkit-user-select:none;user-select:none;
+}
+h1{font-size:21px;margin:2px 2px 4px;font-weight:800}
+.sub{font-size:13px;color:#64748b;font-weight:700;margin:0 2px 14px}
+.list{display:flex;flex-direction:column;gap:9px}
+.row{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:right;
+  background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:13px 14px;
+  font:inherit;color:inherit;cursor:pointer;transition:transform .08s,background .15s;
+}
+.row:active{transform:scale(.985);background:#f8fafc}
+.cmd{
+  font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;direction:ltr;
+  font-size:16px;font-weight:700;color:#0f1b2d;background:#f1f5f9;border-radius:10px;
+  padding:7px 10px;flex:none;min-width:150px;text-align:left;
+}
+.mean{font-size:15.5px;font-weight:700;flex:1;line-height:1.45}
+.copied{
+  font-size:12px;font-weight:800;color:#0f766e;background:#e9f8f6;border-radius:99px;
+  padding:4px 9px;opacity:0;transition:opacity .15s;white-space:nowrap;
+}
+.row.done .copied{opacity:1}
+.foot{margin-top:16px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:14px}
+.foot .t{font-size:15px;font-weight:800;margin-bottom:6px}
+.foot .ex{font-size:14px;color:#475569;font-weight:600;line-height:1.7}
+.foot .ex b{direction:ltr;font-family:ui-monospace,Menlo,Consolas,monospace;color:#0f1b2d}
+.toast{
+  position:fixed;inset-inline:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;
+  background:#0f1b2d;color:#fff;border-radius:16px;padding:13px 16px;font-size:15px;font-weight:800;
+  text-align:center;box-shadow:0 12px 30px rgba(15,27,45,.35);
+  opacity:0;transform:translateY(14px);transition:.22s;pointer-events:none;
+}
+.toast.show{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<h1>أوامر ChatGPT</h1>
+<p class="sub">دوس على الأمر يتنسخ، وبعدين الصقه في الشات</p>
+<div class="list" id="list"></div>
+<div class="foot">
+  <div class="t">طريقة الاستخدام</div>
+  <div class="ex">اكتب الأمر وبعده طلبك في نفس الرسالة.<br>مثال: <b>/editorial</b> صورة قهوة على ترابيزة خشب</div>
+</div>
+<div class="toast" id="toast">اتنسخ ✓</div>
+<script>
+var CMDS=[
+ ["/editorial","كأنه صورة مجلة"],
+ ["/luxury","أناقة فخمة"],
+ ["/ugc","كأن حد تاني مصوّرك"],
+ ["/selfie","يحوّلك لسيلفي"],
+ ["/headshot","بروفايل احترافي"],
+ ["/rawphoto","صورة طبيعية مش معالجة"],
+ ["/macro","تفصيل قريب جداً"],
+ ["/nightphoto","صورة بالليل"],
+ ["/flash","كأنها بالفلاش"],
+ ["/goldenhour","إضاءة دافئة وقت الغروب"],
+ ["/moody","أجواء درامية"],
+ ["/minimal","بسيط وفاضي"],
+ ["/fashion","عالم الموضة"],
+ ["/foodphoto","تصوير أكل"],
+ ["/productpremium","صورة منتج فخمة"],
+ ["/flatlay","كل حاجة من فوق"],
+ ["/workspace","مكتب أو مكان شغل"],
+ ["/sketch","رسم بالقلم"],
+ ["/watercolor","ألوان مائية"],
+ ["/comic","أسلوب كوميك"],
+ ["/anime","أسلوب أنمي"],
+ ["/sticker","ملصق"],
+ ["/infographic","ترتيب معلومات كإنفوجرافيك"],
+ ["/beforeafter","قبل وبعد"]
+];
+var list=document.getElementById('list');
+CMDS.forEach(function(c){
+  var b=document.createElement('button');
+  b.className='row';b.type='button';b.setAttribute('data-cmd',c[0]);
+  b.innerHTML='<span class="cmd">'+c[0]+'</span><span class="mean">'+c[1]+'</span><span class="copied">اتنسخ</span>';
+  b.addEventListener('click',function(){copy(c[0],b);});
+  list.appendChild(b);
+});
+var toastTimer=null;
+function toast(msg){
+  var t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.classList.remove('show');},1600);
+}
+function fallbackCopy(txt){
+  try{
+    var ta=document.createElement('textarea');
+    ta.value=txt;ta.setAttribute('readonly','');
+    ta.style.position='fixed';ta.style.top='0';ta.style.left='-9999px';
+    document.body.appendChild(ta);ta.select();ta.setSelectionRange(0,txt.length);
+    var ok=document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }catch(e){return false;}
+}
+function copy(txt,btn){
+  var done=function(ok){
+    if(ok){ if(btn){btn.classList.add('done');setTimeout(function(){btn.classList.remove('done');},1600);} toast('اتنسخ ✓ '+txt); }
+    else { toast('مقدرتش أنسخ — دوس مطوّل على الأمر وانسخه'); }
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(txt).then(function(){done(true);}).catch(function(){done(fallbackCopy(txt));});
+  } else { done(fallbackCopy(txt)); }
+}
+</script>
+</body>
+</html>
